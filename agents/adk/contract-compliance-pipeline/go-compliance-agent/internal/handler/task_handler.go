@@ -255,10 +255,12 @@ func validateMessage(taskID string, message Message, includeLegacyType bool) (*T
 
 func extractContractPayload(message Message) (map[string]interface{}, *JSONRPCError) {
 	for _, part := range message.Parts {
-		if (part.Kind == "data" || part.Type == "data") && part.Data != nil {
+		// A2A v1.0 parts carry no discriminator field; v0.3 parts set kind/type.
+		untyped := part.Kind == "" && part.Type == ""
+		if part.Data != nil && (untyped || part.Kind == "data" || part.Type == "data") {
 			return part.Data, nil
 		}
-		if part.Kind == "text" && part.Text != "" {
+		if part.Text != "" && (untyped || part.Kind == "text" || part.Type == "text") {
 			var data map[string]interface{}
 			if err := json.Unmarshal([]byte(part.Text), &data); err == nil {
 				return data, nil
